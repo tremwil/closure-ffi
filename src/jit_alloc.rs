@@ -17,6 +17,8 @@ mod default_alloc;
 #[derive(Debug)]
 pub struct JitAllocError;
 
+pub type Result<T, E = JitAllocError> = core::result::Result<T, E>;
+
 /// Values to use with [`JitAlloc::protect_jit_memory`].
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum ProtectJitAccess {
@@ -83,17 +85,17 @@ unsafe impl<J: JitAlloc, D: Deref<Target = J>> JitAlloc for D {
     }
 
     unsafe fn release(&self, rx_ptr: *const u8, layout: Layout) -> Result<(), JitAllocError> {
-        (**self).release(rx_ptr, layout)
+        unsafe { (**self).release(rx_ptr, layout) }
     }
 
     #[inline(always)]
     unsafe fn flush_instruction_cache(&self, rx_ptr: *const u8, size: usize) {
-        (**self).flush_instruction_cache(rx_ptr, size);
+        unsafe { (**self).flush_instruction_cache(rx_ptr, size) }
     }
 
     #[inline(always)]
     unsafe fn protect_jit_memory(&self, ptr: *const u8, size: usize, access: ProtectJitAccess) {
-        (**self).protect_jit_memory(ptr, size, access);
+        unsafe { (**self).protect_jit_memory(ptr, size, access) }
     }
 }
 
@@ -141,14 +143,14 @@ pub use default_alloc::thread_jit_alloc::ThreadJitAlloc;
 macro_rules! global_jit_alloc {
     (unsafe $provider:block) => {
         #[no_mangle]
-        extern "Rust" fn _closure_ffi_3_global_jit_alloc(
+        extern "Rust" fn _closure_ffi_6_global_jit_alloc(
         ) -> &'static (dyn $crate::jit_alloc::JitAlloc + Sync) {
             unsafe { $provider }
         }
     };
     ($static_var:path) => {
         #[no_mangle]
-        extern "Rust" fn _closure_ffi_3_global_jit_alloc(
+        extern "Rust" fn _closure_ffi_6_global_jit_alloc(
         ) -> &'static (dyn $crate::jit_alloc::JitAlloc + Sync) {
             &$static_var
         }
@@ -165,11 +167,11 @@ mod custom_jit_alloc {
     use super::{GlobalJitAlloc, JitAlloc, JitAllocError, ProtectJitAccess};
 
     extern "Rust" {
-        fn _closure_ffi_3_global_jit_alloc() -> &'static (dyn JitAlloc + Sync);
+        fn _closure_ffi_6_global_jit_alloc() -> &'static (dyn JitAlloc + Sync);
     }
 
     fn get_global_jit_alloc() -> &'static dyn JitAlloc {
-        unsafe { _closure_ffi_3_global_jit_alloc() }
+        unsafe { _closure_ffi_6_global_jit_alloc() }
     }
 
     unsafe impl JitAlloc for GlobalJitAlloc {

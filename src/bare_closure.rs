@@ -263,7 +263,7 @@ macro_rules! bare_closure_impl {
         sync_bounds: ($($sync_bounds: path),*),
         sync_alias_bound: $sync_alias_bound: ty,
         trait_ident: $trait_ident:ident,
-        thunk_template: $thunk_template:ident,
+        thunk_gen_fn: $thunk_gen_fn:ident,
         bare_toggle: $bare_toggle:meta,
         bare_receiver: $bare_receiver:ty,
         fn_trait_doc: $fn_trait_doc:literal,
@@ -593,17 +593,8 @@ macro_rules! bare_closure_impl {
                 (CC, F): $trait_ident<B>,
             {
                 let storage = Box::into_raw(F::to_boxed_unsize(fun));
+                let thunk = <(CC, F) as $trait_ident<B>>::$thunk_gen_fn(jit_alloc, storage as *const _)?;
 
-                // SAFETY:
-                // - thunk_template pointer obtained from the correct source
-                // - `closure` is a valid pointer to `fun`
-                let thunk = unsafe {
-                    AllocatedThunk::new(
-                        <(CC, F)>::$thunk_template,
-                        storage as *const _, size_of::<F>(),
-                        jit_alloc
-                    )?
-                };
                 Ok(Self {
                     untyped: $erased_ty_name {
                         thunk,
@@ -665,18 +656,8 @@ macro_rules! bare_closure_impl {
             {
                 // SAFETY: All implementors of `Fn*Thunk` are #[repr(transparent)] with the closure
                 let storage = Box::into_raw(T::to_boxed_unsize(thunk));
+                let thunk = <T as $trait_ident<B>>::$thunk_gen_fn(jit_alloc, storage as *const _)?;
 
-                // SAFETY:
-                // - thunk_template pointer obtained from the correct source
-                // - `closure` is a valid pointer to `fun`
-                // - `size_of::<T>()` equals the size of the closure
-                let thunk = unsafe {
-                    AllocatedThunk::new(
-                        T::$thunk_template,
-                        storage as *const _, size_of::<T>(),
-                        jit_alloc
-                    )?
-                };
                 Ok(Self {
                     untyped: $erased_ty_name {
                         thunk,
@@ -706,21 +687,11 @@ macro_rules! bare_closure_impl {
 
         #[cfg(feature = "global_jit_alloc")]
         impl<B: FnPtr, S: ?Sized> $ty_name<B, S, GlobalJitAlloc> {
-            cc_shorthand!(new_rust, $trait_ident, cc::Rust, "Rust");
-
             cc_shorthand!(new_c, $trait_ident, cc::C, "C");
 
             cc_shorthand!(new_system, $trait_ident, cc::System, "system");
 
             cc_shorthand!(new_efiabi, $trait_ident, cc::Efiapi, "efiapi");
-
-            #[rustversion::since(1.99)]
-            cc_shorthand!(
-                new_variadic,
-                $trait_ident,
-                cc::Variadic,
-                "`C` variadic"
-            );
 
             cc_shorthand!(
                 new_sysv64,
@@ -780,21 +751,11 @@ macro_rules! bare_closure_impl {
         }
 
         impl<B: FnPtr, S: ?Sized, A: JitAlloc> $ty_name<B, S, A> {
-            cc_shorthand_in!(new_rust_in, $trait_ident, cc::Rust, "Rust");
-
             cc_shorthand_in!(new_c_in, $trait_ident, cc::C, "C");
 
             cc_shorthand_in!(new_system_in, $trait_ident, cc::System, "system");
 
             cc_shorthand_in!(new_efiabi_in, $trait_ident, cc::Efiapi, "efiapi");
-
-            #[rustversion::since(1.99)]
-            cc_shorthand_in!(
-                new_variadic_in,
-                $trait_ident,
-                cc::Variadic,
-                "`C` variadic"
-            );
 
             cc_shorthand_in!(
                 new_sysv64_in,
@@ -927,7 +888,7 @@ bare_closure_impl!(
     sync_bounds: (Send), // FnOnce only needs to be Send
     sync_alias_bound: dyn Send + 'a,
     trait_ident: FnOnceThunk,
-    thunk_template: THUNK_TEMPLATE_ONCE,
+    thunk_gen_fn: jit_once_thunk,
     bare_toggle: cfg(any()),
     bare_receiver: Self,
     fn_trait_doc: "[`FnOnce`]",
@@ -950,7 +911,7 @@ bare_closure_impl!(
     sync_bounds: (Send), // For FnMut we only need Send to make synchronized calls safe
     sync_alias_bound: dyn Send + 'a,
     trait_ident: FnMutThunk,
-    thunk_template: THUNK_TEMPLATE_MUT,
+    thunk_gen_fn: jit_mut_thunk,
     bare_toggle: cfg(all()),
     bare_receiver: &Self,
     fn_trait_doc: "[`FnMut`]",
@@ -973,7 +934,7 @@ bare_closure_impl!(
     sync_bounds: (Sync),
     sync_alias_bound: dyn Send + Sync + 'a,
     trait_ident: FnThunk,
-    thunk_template: THUNK_TEMPLATE,
+    thunk_gen_fn: jit_thunk,
     bare_toggle: cfg(all()),
     bare_receiver: &Self,
     fn_trait_doc: "[`Fn`]",
