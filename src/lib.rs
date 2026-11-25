@@ -12,16 +12,15 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-#[cfg(feature = "safe_jit")]
-mod safe_jit;
-
 #[doc(hidden)]
 pub mod arch;
+
+mod macros;
 
 pub mod bare_closure;
 pub mod cc;
 pub mod jit_alloc;
-pub mod thunk_factory;
+//pub mod thunk_factory;
 pub mod traits;
 
 /// Common imports required to use `closure-ffi`.
