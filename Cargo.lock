@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "closure-ffi"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "capstone",
  "clear-cache",
@@ -78,7 +78,7 @@ dependencies = [
  "region",
  "rustflags",
  "rustversion",
- "spin 0.12.3",
+ "spin",
 ]
 
 [[package]]
@@ -145,9 +145,6 @@ name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
-dependencies = [
- "spin 0.9.9",
-]
 
 [[package]]
 name = "libc"
@@ -276,12 +273,6 @@ name = "smallvec"
 version = "1.16.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
-
-[[package]]
-name = "spin"
-version = "0.9.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
 
 [[package]]
 name = "spin"
