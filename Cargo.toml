@@ -11,7 +11,7 @@ repository = "https://github.com/tremwil/closure-ffi"
 
 [package]
 name = "closure-ffi"
-version = "5.2.0"
+version = "5.2.1"
 description = "FFI utility for creating bare function pointers that invoke a closure"
 rust-version = "1.95"
 edition.workspace = true
@@ -66,7 +66,7 @@ jit-alloc = { version = "0.2.1", optional = true, default-features = false }
 [target.'cfg(any(target_arch = "x86", target_arch = "x86_64"))'.dependencies.iced-x86]
 version = "1.22.0"
 default-features = false
-features = ["no_std", "instr_info", "decoder", "encoder"]
+features = ["instr_info", "decoder", "encoder"]
 optional = true
 
 [target.'cfg(target_vendor = "apple")'.dependencies]

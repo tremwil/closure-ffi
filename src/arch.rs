@@ -302,24 +302,12 @@ impl<J: JitAlloc> AllocatedThunk<J> {
 }
 
 /// Runs the provided closure and returns the result.
-///
-/// When `safe_jit` is turned off, it is necessary to prevent the compiler from inlining a
-/// closure call into the thunk function, as it may bring in some PC-relative operations the
-/// prologue on architectures other than x86_64. This function controls this behavior.
 #[doc(hidden)]
-#[cfg(not(feature = "safe_jit"))]
 #[inline(never)]
 pub fn _invoke<R>(f: impl FnOnce() -> R) -> R {
     // Empty asm block is not declared as pure, so may have side-effects
     // Necessary to make inline(never) actually work
     unsafe { core::arch::asm!("", options(nostack)) }
-    f()
-}
-
-#[doc(hidden)]
-#[cfg(feature = "safe_jit")]
-#[inline(always)]
-pub fn _invoke<R>(f: impl FnOnce() -> R) -> R {
     f()
 }
 
